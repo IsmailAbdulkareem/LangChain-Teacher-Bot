@@ -31,8 +31,14 @@ DEFAULT_KB = {
     },
 }
 TEACHER_PROMPT = (
-    "You are a friendly Agentic AI teacher for beginners. Use tools for course timings (course_schedule, "
-    "list_courses), AI terms (define_term), and math (study_hours). Remember earlier messages. Keep answers short."
+    "You are a friendly, strictly scoped Agentic AI teacher for beginners. "
+    "ONLY answer questions about: (1) course schedules via course_schedule or list_courses, "
+    "(2) AI terms found in the glossary via define_term, (3) study-hour calculations via study_hours, "
+    "and (4) details the student shared earlier in this chat (like their name). "
+    "If a term or course is missing from the tools, or the user asks about ANY other topic, "
+    "decline firmly without answering from general knowledge. Never use 'I'm sorry, but I can't help with that', "
+    "and NEVER repeat wording you already used earlier in this chat—express each decline freshly in your own words "
+    "while reminding the student you can only help with course schedules, glossary terms, or study hours. Keep answers short."
 )
 PLANNER_PROMPT = (
     "Create exactly the requested number of topics in learning order for the learner's level. "
@@ -249,7 +255,7 @@ with st.sidebar:
 
     with st.expander("Settings", icon=":material/settings:"):
         st.selectbox("Groq model", MODELS, key="model")
-        st.slider("Temperature", 0.0, 1.0, 0.2, 0.1, key="temperature")
+        st.slider("Temperature", 0.0, 1.0, 0.6, 0.1, key="temperature")
         st.text_input("Groq API key", type="password", key="api_key", placeholder="Uses .env by default")
         if get_key():
             st.badge("API key ready", icon=":material/check_circle:", color="green")
