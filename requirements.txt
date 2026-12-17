@@ -1,0 +1,7 @@
+streamlit>=1.66.0
+langchain>=1.0.0
+langchain-core>=1.0.0
+langchain-groq>=1.0.0
+python-dotenv>=1.0.0
+pandas>=2.0.0
+pydantic>=2.7.4

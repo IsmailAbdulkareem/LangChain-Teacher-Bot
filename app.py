@@ -147,7 +147,13 @@ if not ss.conversations:
 if ss.get("active_id") not in ss.conversations:
     ss.active_id = next(reversed(ss.conversations))
 
-get_key = lambda: (ss.get("api_key") or os.getenv("GROQ_API_KEY") or os.getenv("Grok_Api_Key") or "").strip()
+def get_key() -> str:
+    if key := (ss.get("api_key") or os.getenv("GROQ_API_KEY") or os.getenv("Grok_Api_Key") or "").strip():
+        return key
+    try:
+        return (st.secrets.get("GROQ_API_KEY") or st.secrets.get("Grok_Api_Key") or "").strip()
+    except Exception:
+        return ""
 
 
 def step_label(step) -> tuple[str, str]:
