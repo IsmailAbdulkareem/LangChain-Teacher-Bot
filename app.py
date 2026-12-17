@@ -10,16 +10,26 @@ sys.path = [p for p in sys.path if p not in ("", str(APP_DIR))]  # avoid local l
 
 import pandas as pd
 import streamlit as st
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+    load_dotenv(APP_DIR / ".env")
+except ImportError:
+    pass
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langchain_core.tools import tool
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
 
-load_dotenv(APP_DIR / ".env")
+MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
 HISTORY_FILE, PLANS_FILE, KB_FILE = APP_DIR / ".chat_history.json", APP_DIR / ".study_plans.json", APP_DIR / ".knowledge_base.json"
-MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+REFUSALS = (
+    "Sorry, I can't answer that — I only help with course schedules, AI glossary terms, and study hours.",
+    "That's outside what I cover here. Ask me about class timings, a glossary term, or study-hour math instead.",
+    "I'm not able to help with that topic. My scope here is strictly course schedules, AI terms, and study hours.",
+    "I have to pass on that one — I can only assist with course timings, glossary definitions, and study-hour calculations.",
+    "That's beyond my scope as your AI teacher. Try asking about available courses, AI terms, or study hours!",
+)
 DEFAULT_KB = {
     "courses": {"python": "Mon & Wed, 7-9 PM", "langchain": "Sat, 3-6 PM"},
     "glossary": {
@@ -231,6 +241,13 @@ def stream_reply(messages: list[dict]) -> dict | None:
             answer = answer if isinstance(answer, str) else "".join(map(str, answer or []))
             if not answer.strip():
                 answer = state["final"].strip() or "_(Empty reply. Try again.)_"
+                answer_slot.markdown(answer)
+            # Replace the model's canned safety-filter string with a fresh, domain-scoped refusal each turn
+            clean = norm(answer).replace("’", "'").rstrip(".!")
+            if clean in ("i'm sorry, but i can't help with that", "sorry, i can't help with that"):
+                used = {m["content"] for m in messages if m.get("role") == "assistant"}
+                fresh = [r for r in REFUSALS if r not in used] or list(REFUSALS)
+                answer = fresh[len(messages) % len(fresh)]
                 answer_slot.markdown(answer)
             elapsed = max(1, round(time.perf_counter() - t0))
             label = f"Used {len(steps)} tool{'s' if len(steps) > 1 else ''} · {elapsed}s" if steps else f"Thought for {elapsed}s"
